@@ -95,16 +95,61 @@ var/global/datum/time_controls/time_controls
 /datum/time_controls/New()
 	. = ..()
 
+/**
+  * Gets the elapsed days of a provided date since January 1 of `input_year`.
+  */
+/datum/time_controls/proc/get_elapsed_days(input_year, input_month, input_day)
+	. = 0
+
+	var/elapsed_days = input_day
+
+	var/list/months_list = src.months
+	if (isLeapYear(input_year))
+		months_list[2] = 29
+
+	for (var/month in 1 to input_month)
+		elapsed_days += months_list[month]
+
+	. = elapsed_days
+
+/**
+  * Gets the month and day of the `input_year` based off of how many days (`input_elapsed_days`) have elapsed since January 1.
+  */
+/datum/time_controls/proc/get_month_day_from_elapsed_days(input_year, input_elapsed_days)
+	var/output_month = 1
+	var/output_day = 1
+
+	var/list/months_list = src.months
+	if (isLeapYear(input_year))
+		months_list[2] = 29
+
+	for (var/month in 1 to 12)
+		if (input_elapsed_days <= months_list[month])
+			output_month = month
+			output_day = input_elapsed_days
+			break
+		input_elapsed_days -= months_list[month]
+
+	. = list(output_month, output_day)
+
 /datum/time_controls/proc/step_time(input_deciseconds)
 	input_deciseconds = src.step_coefficient * (input_deciseconds * src.step_size)
 
-	var/new_deciseconds = src.deciseconds + input_deciseconds
-	var/new_seconds = src.seconds
-	var/new_minutes = src.minutes
-	var/new_hours = src.hours
-	var/new_day = src.day
-	var/new_month = src.month
-	var/new_year = src.year
+	var/old_deciseconds = src.deciseconds
+	var/old_seconds = src.seconds
+	var/old_minutes = src.minutes
+	var/old_hours = src.hours
+	var/old_day = src.day
+	var/old_month = src.month
+	var/old_year = src.year
+
+	var/new_deciseconds = old_deciseconds + input_deciseconds
+	var/new_seconds = old_seconds
+	var/new_minutes = old_minutes
+	var/new_hours = old_hours
+	var/new_day = old_day
+	var/new_month = old_month
+	var/new_year = old_year
 
 	if (new_deciseconds >= 10)
 		new_seconds += floor(new_deciseconds / 10)
@@ -122,18 +167,36 @@ var/global/datum/time_controls/time_controls
 		new_day += floor(new_seconds / 24)
 		new_hours %= 24
 
-	// var/list/months_list = src.months
-	// if (isLeapYear(new_year))
-	// 	months_list[2] = 29
+	var/list/months_list = src.months
+	if (isLeapYear(new_year))
+		months_list[2] = 29
 
-	// if (new_day >= src.months[new_month])
-	// 	var/days_to_add = new_day - months_list[new_month]
-	// 	var/month_index = new_month
+	if (new_day >= src.months[new_month])
+		var/elapsed_before = src.get_elapsed_days(old_year, old_month, old_day)
+		var/remaining_days = isLeapYear(new_year) ? 366 - elapsed_before : 365 - elapsed_before
 
-	// 	while (days_to_add > 0)
-	// 		days_to_add -= min(days_to_add, months_list[month])
-	// 		if (days_to_add <= 0)
+		var/days_to_add = new_day - old_day
+		var/elapsed_after = elapsed_before
 
+		if (days_to_add <= elapsed_before)
+			elapsed_after += days_to_add
+		else
+			days_to_add -= remaining_days
+			new_year++
+			var/remaining_days_next_year = isLeapYear(new_year) ? 366 : 365
+			while (days_to_add >= remaining_days_next_year)
+				days_to_add -= remaining_days_next_year
+				new_year++
+				remaining_days_next_year = isLeapYear(new_year) ? 366 : 365
+			elapsed_after = days_to_add
+
+		var/list/new_month_and_day = src.get_month_day_from_elapsed_days(new_year, elapsed_after)
+		new_month = new_month_and_day[1]
+		new_day = new_month_and_day[2]
+
+	if (new_month >= 12)
+		new_year += floor(new_month / 12)
+		new_month %= 12
 
 /datum/time_controls/proc/set_time(input_year, input_month, input_day, input_hours, input_minutes, input_seconds, input_deciseconds)
 	src.year = input_year
