@@ -763,6 +763,33 @@ TYPEINFO(/mob/living/silicon/robot)
 
 		. += SPAN_NOTICE("*---------*")
 
+		if (isAI(user))
+			var/mob/living/silicon/ai/mainframe
+			if (isAIeye(user))
+				var/mob/living/intangible/aieye/ai = user
+				mainframe = ai.mainframe
+			else
+				mainframe = user
+			if (!istype(mainframe))
+				return
+
+			var/list/obj/item/device/pda2/PDAs = src.get_visible_pdas()
+			var/found_messagable_pda = FALSE
+			var/batch_add = ""
+			if (length(PDAs))
+				for (var/obj/item/device/pda2/PDA in PDAs)
+					if (!PDA.owner)
+						continue
+					if (PDA.host_program?.message_on) // see ai.dm under Topic() to continue from here!
+						found_messagable_pda = TRUE
+						batch_add += "<br>[bicon(PDA)][PDA.name] - <a href='byond://?src=\ref[mainframe];net_id=[PDA.net_id];owner=[PDA.owner]'><u>*MESSAGE*</u></a>"
+					else
+						batch_add += "<br>[bicon(PDA)][PDA.name] - *MESSENGER DISABLED*"
+			if (!found_messagable_pda)
+				batch_add += "<br>*No messagable PDA detected!*"
+			. += batch_add
+
+
 	choose_name(var/retries = 3, var/what_you_are = null, var/default_name = null, var/force_instead = 0)
 		var/newname
 		if(isnull(default_name))
@@ -2735,7 +2762,7 @@ TYPEINFO(/mob/living/silicon/robot)
 		if (part == "r_leg" || update_all)
 			if (src.part_leg_r && !src.automaton_skin && !src.alohamaton_skin && !src.metalman_skin)
 				var/leg_layer = MOB_LIMB_LAYER
-				if (src.part_leg_l.kind_of_limb & LIMB_TREADS)
+				if (src.part_leg_r.kind_of_limb & LIMB_TREADS)
 					leg_layer = MOB_HAND_LAYER1 // Treads hide jumpsuit legs
 				if (src.part_leg_r.slot == "leg_both")
 					src.i_leg_r = image('icons/mob/robots.dmi', "leg-" + src.part_leg_r.appearanceString, layer=leg_layer)
@@ -3107,6 +3134,7 @@ TYPEINFO(/mob/living/silicon/robot)
 		return ret
 
 	disposing()
+		STOP_TRACKING
 		if (src.shell)
 			available_ai_shells -= src
 		..()
