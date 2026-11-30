@@ -40,6 +40,36 @@ var/global/datum/time_controls/time_controls
 	/// Range of 0 to 9.
 	VAR_PROTECTED/deciseconds = 0
 
+	var/list/months = list(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+	var/list/months_names = list(
+		"January",
+		"February",
+		"March",
+		"April",
+		"May",
+		"June",
+		"July",
+		"August",
+		"September",
+		"October",
+		"November",
+		"December",
+	)
+	var/alist/months_abbr = list(
+		"January" = "Jan",
+		"February" = "Feb",
+		"March" = "Mar",
+		"April" = "Apr",
+		"May" = "May",
+		"June" = "Jun",
+		"July" = "Jul",
+		"August" = "Aug",
+		"September" = "Sep",
+		"October" = "Oct",
+		"November" = "Nov",
+		"December" = "Dec",
+	)
+
 	// Date and time overrides used to set the date and time on round-start.
 	/// User-defined override. May be any signed integer up to 24 bits of precision.
 	var/override_year = TIME_IC::DEFAULT_YEAR
@@ -65,18 +95,56 @@ var/global/datum/time_controls/time_controls
 /datum/time_controls/New()
 	. = ..()
 
-// TODO: Input validation
+/datum/time_controls/proc/step_time(input_deciseconds)
+	input_deciseconds = src.step_coefficient * (input_deciseconds * src.step_size)
+
+	var/new_deciseconds = src.deciseconds + input_deciseconds
+	var/new_seconds = src.seconds
+	var/new_minutes = src.minutes
+	var/new_hours = src.hours
+	var/new_day = src.day
+	var/new_month = src.month
+	var/new_year = src.year
+
+	if (new_deciseconds >= 10)
+		new_seconds += floor(new_deciseconds / 10)
+		new_deciseconds %= 10
+
+	if (new_seconds >= 60)
+		new_minutes += floor(new_seconds / 60)
+		new_seconds %= 60
+
+	if (new_minutes >= 60)
+		new_hours += floor(new_minutes / 60)
+		new_minutes %= 60
+
+	if (new_hours >= 24)
+		new_day += floor(new_seconds / 24)
+		new_hours %= 24
+
+	// var/list/months_list = src.months
+	// if (isLeapYear(new_year))
+	// 	months_list[2] = 29
+
+	// if (new_day >= src.months[new_month])
+	// 	var/days_to_add = new_day - months_list[new_month]
+	// 	var/month_index = new_month
+
+	// 	while (days_to_add > 0)
+	// 		days_to_add -= min(days_to_add, months_list[month])
+	// 		if (days_to_add <= 0)
+
+
 /datum/time_controls/proc/set_time(input_year, input_month, input_day, input_hours, input_minutes, input_seconds, input_deciseconds)
 	src.year = input_year
 	src.month = input_month
 	src.day = input_day
-
 	src.hours = input_hours
 	src.minutes = input_minutes
 	src.seconds = input_seconds
 	src.deciseconds = input_deciseconds
 
-	logTheThing(LOG_DEBUG, null, "<b>Time Controls:</b> In-universe time set to [TIME_IC.time_as_text()].")
+	logTheThing(LOG_DEBUG, null, "<b>Time Controls:</b> In-universe time set to [src.time_as_text()].")
 
 /**
   * Sets in-universe date and time to `world.realtime`.
