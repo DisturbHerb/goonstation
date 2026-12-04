@@ -175,8 +175,6 @@ var/global/game_force_started = FALSE
 		SPAWN(0) pregame()
 		return 0
 
-	global.time_controls.set_time_as_realtime()
-
 	if(hide_mode)
 		#ifdef RP_MODE
 		boutput(world, "<B>Have fun and RP!</B>")
@@ -317,6 +315,7 @@ var/global/game_force_started = FALSE
 	current_state = GAME_STATE_PLAYING
 	round_time_check = world.timeofday
 	round_start_time = TIME	// this will not be accurate after 24 hours
+	global.time_ic_controls?.set_epoch_as_roundstart()
 
 	SPAWN(0)
 		ircbot.event("roundstart")
